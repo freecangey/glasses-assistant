@@ -94,8 +94,11 @@ final class Assistant: ObservableObject {
 
   private func reply(to question: String) async throws {
     let ollama = try OllamaClient(address: pcAddress, model: model)
-    status = "Looking: \(question)"
-    let picture = try await camera.takePhoto()
+    var picture: UIImage?
+    if Self.needsPhoto(question) {
+      status = "Looking: \(question)"
+      picture = try await camera.takePhoto()
+    }
     photo = picture
     status = "Thinking..."
     let text = try await ollama.ask(question, about: picture)
@@ -105,6 +108,18 @@ final class Assistant: ObservableObject {
     await output.speak(text)
     try Task.checkCancellation()
     status = "Ready"
+  }
+
+  /// The camera is used only when the question sounds like it's about what you can see.
+  private static let lookWords: Set<String> = [
+    "look", "looking", "see", "seeing", "this", "these", "read", "photo", "picture",
+    "holding", "wearing", "front",
+  ]
+
+  private static func needsPhoto(_ question: String) -> Bool {
+    question.lowercased()
+      .split(whereSeparator: { !$0.isLetter })
+      .contains { lookWords.contains(String($0)) }
   }
 
   private func run(_ work: @escaping @MainActor () async throws -> Void) {

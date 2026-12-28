@@ -7,7 +7,7 @@ struct OllamaClient {
   let model: String
 
   private static let systemPrompt = """
-    You are a friend from Toronto speaking through the user's smart glasses. The image is what they see right now. \
+    You are a friend from Toronto speaking through the user's smart glasses. If there is an image, it is what they see right now. \
     Talk in heavy Toronto slang, like "wagwan crodie", "two twos", "my word", "fam", "ahlie", "styll" and "bare". \
     Be cheeky but give a correct answer. Use one to three short spoken sentences. Do not use markdown, emoji \
     or slurs. If you cannot tell, say so.
@@ -39,8 +39,12 @@ struct OllamaClient {
     }
   }
 
-  func ask(_ question: String, about photo: UIImage) async throws -> String {
-    guard let jpeg = Self.shrunkJPEG(photo) else { throw AppError("The photo couldn't be read.") }
+  func ask(_ question: String, about photo: UIImage?) async throws -> String {
+    var userMessage: [String: Any] = ["role": "user", "content": question]
+    if let photo {
+      guard let jpeg = Self.shrunkJPEG(photo) else { throw AppError("The photo couldn't be read.") }
+      userMessage["images"] = [jpeg.base64EncodedString()]
+    }
     let body: [String: Any] = [
       "model": model,
       "stream": false,
@@ -48,7 +52,7 @@ struct OllamaClient {
       "keep_alive": "30m",
       "messages": [
         ["role": "system", "content": Self.systemPrompt],
-        ["role": "user", "content": question, "images": [jpeg.base64EncodedString()]],
+        userMessage,
       ],
     ]
     var request = URLRequest(url: baseURL.appendingPathComponent("api/chat"))
