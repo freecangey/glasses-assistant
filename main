@@ -1,0 +1,61 @@
+.github/workflows/build.yml# Builds the iPhone app on one of GitHub's Macs. Sideloadly signs it later on your PC.
+name: Build iPhone app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Choose Xcode
+        run: |
+          if [ -d /Applications/Xcode_26.4.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.4.app
+          fi
+          xcodebuild -version
+
+      - name: Create the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build without signing
+        run: |
+          xcodebuild build \
+            -project GlassesAssistant.xcodeproj \
+            -scheme GlassesAssistant \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            > xcodebuild.log 2>&1 || {
+              echo "===== COPY FROM HERE ====="
+              grep -E "error:" xcodebuild.log | sort -u | head -n 60
+              echo "===== TO HERE ====="
+              tail -n 40 xcodebuild.log
+              exit 1
+            }
+
+      - name: Package the app
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/GlassesAssistant.app Payload/
+          # Windows signing tools need these files to be writable.
+          chmod -R u+w Payload
+          zip -qry GlassesAssistant.ipa Payload
+          ls -l GlassesAssistant.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GlassesAssistant
+          path: GlassesAssistant.ipa
+          if-no-files-found: error
+          retention-days: 14
