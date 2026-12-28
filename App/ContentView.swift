@@ -64,6 +64,7 @@ struct ContentView: View {
         }
       }
       .navigationTitle("Glasses AI")
+      .overlay(alignment: .bottomTrailing) { CornerVideo() }
       .scrollDismissesKeyboard(.interactively)
       .alert(
         "Something went wrong",
