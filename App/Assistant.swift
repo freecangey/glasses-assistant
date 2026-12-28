@@ -64,7 +64,16 @@ final class Assistant: ObservableObject {
           status = "Say \"\(word), ...\""
           guard let heard = try await input.listen(wakeWord: word) else { continue }
           do {
-            try await reply(to: heard.isEmpty ? "What am I looking at?" : heard)
+            var question = heard
+            if question.isEmpty {
+              // Only the wake word was heard, so ask for the question.
+              await output.speak("Yeah?")
+              try Task.checkCancellation()
+              status = "Listening..."
+              guard let next = try await input.listen(wakeWord: nil) else { continue }
+              question = next
+            }
+            try await reply(to: question)
           } catch is CancellationError {
             return
           } catch {
