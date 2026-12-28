@@ -145,7 +145,10 @@ final class VoiceOutput: NSObject, AVSpeechSynthesizerDelegate {
     await withTaskCancellationHandler {
       await withCheckedContinuation { continuation in
         self.continuation = continuation
-        synthesizer.speak(AVSpeechUtterance(string: text))
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = AVSpeechSynthesisVoice(language: "en-CA")
+        utterance.rate = 0.5
+        synthesizer.speak(utterance)
       }
     } onCancel: {
       Task { @MainActor in self.stop() }
