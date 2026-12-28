@@ -6,6 +6,9 @@ struct ContentView: View {
 
   private var isIdle: Bool { !assistant.isBusy && !assistant.isHandsFree }
 
+  private static let version =
+    Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+
   var body: some View {
     NavigationStack {
       Form {
@@ -54,6 +57,10 @@ struct ContentView: View {
 
         Section("3. Hands-free word") {
           TextField("Wake word", text: $assistant.wakeWord).autocorrectionDisabled()
+        }
+
+        Section {
+          Text("Version \(Self.version)").foregroundStyle(.secondary)
         }
       }
       .navigationTitle("Glasses AI")
